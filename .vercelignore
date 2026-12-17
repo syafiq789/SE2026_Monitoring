@@ -1,0 +1,16 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.log
+*.docx
+.env
+.pytest_cache/
+lookbook/
+scratch/
+tests/
+instance/
+uploads/*
+exports/*
+streamlit_app.py
+

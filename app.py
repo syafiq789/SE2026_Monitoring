@@ -36,8 +36,11 @@ def create_app(config_class=Config):
     ):
         raise RuntimeError("Vercel requires DATABASE_URL for a persistent external database.")
 
-    Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
-    Path(app.config["EXPORT_FOLDER"]).mkdir(parents=True, exist_ok=True)
+    try:
+        Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
+        Path(app.config["EXPORT_FOLDER"]).mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
     db.init_app(app)
 
     from routes.api_routes import api_bp

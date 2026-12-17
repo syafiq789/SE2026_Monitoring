@@ -14,4 +14,5 @@ exports/*
 .streamlit/secrets.toml
 *.docx
 lookbook/
+scratch/
 instance/
