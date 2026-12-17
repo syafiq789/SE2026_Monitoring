@@ -44,12 +44,44 @@ def env_bool(name: str, default: bool = False) -> bool:
     }
 
 
+DATABASE_ENV_KEYS = (
+    "DATABASE_URL",
+    "POSTGRES_URL",
+    "POSTGRES_URL_NON_POOLING",
+    "POSTGRES_PRISMA_URL",
+    "MYSQL_URL",
+)
+
+
+def clean_env_value(value: str | None) -> str:
+    """
+    Membersihkan spasi dan tanda kutip pembungkus yang kadang terbawa saat menyalin env var.
+    """
+    if not value:
+        return ""
+    cleaned = value.strip()
+    if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in {'"', "'"}:
+        cleaned = cleaned[1:-1].strip()
+    return cleaned
+
+
+def get_external_database_url() -> str:
+    """
+    Membaca URL database eksternal dari variabel lingkungan standar maupun integrasi Vercel.
+    """
+    for key in DATABASE_ENV_KEYS:
+        value = clean_env_value(os.getenv(key))
+        if value:
+            return value
+    return ""
+
+
 def normalize_database_url(database_url: str) -> str:
     """
     Menyesuaikan format DATABASE_URL agar cocok dengan SQLAlchemy.
     """
 
-    database_url = database_url.strip()
+    database_url = clean_env_value(database_url)
 
     # Beberapa layanan memakai mysql://
     if database_url.startswith("mysql://"):
@@ -59,10 +91,16 @@ def normalize_database_url(database_url: str) -> str:
             1,
         )
 
-    # Format lama PostgreSQL
+    # Format lama PostgreSQL atau driver psycopg v3 saat runtime memakai psycopg2-binary
     if database_url.startswith("postgres://"):
         database_url = database_url.replace(
             "postgres://",
+            "postgresql://",
+            1,
+        )
+    elif database_url.startswith("postgresql+psycopg://"):
+        database_url = database_url.replace(
+            "postgresql+psycopg://",
             "postgresql://",
             1,
         )
@@ -74,7 +112,7 @@ class Config:
     # =====================================================
     # Konfigurasi utama Flask
     # =====================================================
-    SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
+    SECRET_KEY = clean_env_value(os.getenv("SECRET_KEY", ""))
 
     DEBUG = env_bool("DEBUG", False)
     IS_VERCEL = bool(os.getenv("VERCEL"))
@@ -116,10 +154,7 @@ class Config:
     )
 
     DATABASE_URL = normalize_database_url(
-        os.getenv(
-            "DATABASE_URL",
-            DEFAULT_DATABASE_URL,
-        )
+        get_external_database_url() or DEFAULT_DATABASE_URL
     )
 
     SQLALCHEMY_DATABASE_URI = DATABASE_URL
@@ -149,6 +184,9 @@ class Config:
             "pool_pre_ping": True,
             "pool_recycle": 280,
             "pool_timeout": 30,
+            "connect_args": {
+                "connect_timeout": 10,
+            },
         }
 
     DATABASE_ENGINE_OPTIONS = SQLALCHEMY_ENGINE_OPTIONS

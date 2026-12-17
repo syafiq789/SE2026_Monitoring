@@ -13,4 +13,6 @@ instance/
 uploads/*
 exports/*
 streamlit_app.py
+se2026_bundled.db
+database.sql
 

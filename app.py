@@ -17,7 +17,7 @@ from pathlib import Path
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from sqlalchemy.exc import OperationalError
 
-from config import Config
+from config import Config, get_external_database_url
 from extensions import db
 
 
@@ -31,7 +31,7 @@ def create_app(config_class=Config):
     }:
         raise RuntimeError("Set SECRET_KEY to a unique random secret before starting the application.")
     if app.config.get("IS_VERCEL") and (
-        not os.getenv("DATABASE_URL")
+        not get_external_database_url()
         or app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite")
     ):
         raise RuntimeError("Vercel requires DATABASE_URL for a persistent external database.")
@@ -103,7 +103,7 @@ def create_app(config_class=Config):
         app.logger.exception("Database tidak tersedia: %s", error)
         return render_template(
             "500.html",
-            friendly_message="Tidak dapat terhubung ke database. Pastikan MySQL Laragon sudah dijalankan.",
+            friendly_message="Tidak dapat terhubung ke database. Pastikan layanan database aktif dan konfigurasi koneksi sudah benar.",
         ), 500
 
     @app.errorhandler(500)
