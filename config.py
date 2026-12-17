@@ -7,6 +7,7 @@ File ini mengatur seluruh variabel konfigurasi aplikasi:
 3. Menggunakan database persisten dan direktori file sementara pada Vercel.
 """
 
+import importlib.util
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -91,19 +92,18 @@ def normalize_database_url(database_url: str) -> str:
             1,
         )
 
-    # Format lama PostgreSQL atau driver psycopg v3 saat runtime memakai psycopg2-binary
-    if database_url.startswith("postgres://"):
-        database_url = database_url.replace(
-            "postgres://",
-            "postgresql://",
-            1,
-        )
-    elif database_url.startswith("postgresql+psycopg://"):
-        database_url = database_url.replace(
-            "postgresql+psycopg://",
-            "postgresql://",
-            1,
-        )
+    # PostgreSQL: pilih psycopg v3 (mendukung penuh Neon channel_binding/SSL) bila tersedia
+    pg_scheme = "postgresql+psycopg://" if importlib.util.find_spec("psycopg") else "postgresql://"
+    for prefix in (
+        "postgresql+psycopg://",
+        "postgres+psycopg://",
+        "postgresql+psycopg2://",
+        "postgresql://",
+        "postgres://",
+    ):
+        if database_url.startswith(prefix):
+            database_url = pg_scheme + database_url[len(prefix):]
+            break
 
     return database_url
 
@@ -184,10 +184,11 @@ class Config:
             "pool_pre_ping": True,
             "pool_recycle": 280,
             "pool_timeout": 30,
-            "connect_args": {
-                "connect_timeout": 10,
-            },
         }
+        if "connect_timeout=" not in DATABASE_URL:
+            SQLALCHEMY_ENGINE_OPTIONS["connect_args"] = {
+                "connect_timeout": 10,
+            }
 
     DATABASE_ENGINE_OPTIONS = SQLALCHEMY_ENGINE_OPTIONS
 

@@ -68,6 +68,37 @@ def create_app(config_class=Config):
     ):
         app.register_blueprint(blueprint)
 
+    _schema_initialized = False
+
+    @app.before_request
+    def _ensure_cloud_schema():
+        nonlocal _schema_initialized
+        if _schema_initialized or not app.config.get("IS_VERCEL") or app.config.get("TESTING"):
+            return
+        try:
+            import models  # noqa: F401
+            from models.user import User
+
+            db.create_all()
+            bootstrap_password = os.getenv("ADMIN_BOOTSTRAP_PASSWORD", "").strip()
+            if bootstrap_password and User.query.filter_by(role="admin").first() is None:
+                bootstrap_username = os.getenv("ADMIN_BOOTSTRAP_USERNAME", "admin").strip() or "admin"
+                bootstrap_email = os.getenv("ADMIN_BOOTSTRAP_EMAIL", "admin@se2026.bps.go.id").strip() or "admin@se2026.bps.go.id"
+                admin_user = User(
+                    nama_lengkap="Administrator SE2026",
+                    username=bootstrap_username,
+                    email=bootstrap_email,
+                    role="admin",
+                    is_active=True,
+                )
+                admin_user.set_password(bootstrap_password)
+                db.session.add(admin_user)
+                db.session.commit()
+            _schema_initialized = True
+        except Exception as exc:
+            db.session.rollback()
+            app.logger.warning("Inisialisasi skema cloud dilewati: %s", exc)
+
     @app.route("/")
     def index():
         from utils.decorators import _current_user
