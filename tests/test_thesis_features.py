@@ -9,9 +9,12 @@ from services.gis_service import BANYUWANGI_KECAMATAN_COORDINATES, _get_status_c
 
 def test_gis_coordinates_coverage():
     assert len(BANYUWANGI_KECAMATAN_COORDINATES) == 25
-    assert "160" in BANYUWANGI_KECAMATAN_COORDINATES  # Banyuwangi Kota
-    assert "090" in BANYUWANGI_KECAMATAN_COORDINATES  # Genteng
-    assert "050" in BANYUWANGI_KECAMATAN_COORDINATES  # Muncar
+    assert "180" in BANYUWANGI_KECAMATAN_COORDINATES  # Banyuwangi Kota (BPS 3510180)
+    assert "100" in BANYUWANGI_KECAMATAN_COORDINATES  # Genteng (BPS 3510100)
+    assert "050" in BANYUWANGI_KECAMATAN_COORDINATES  # Muncar (BPS 3510050)
+    assert "011" in BANYUWANGI_KECAMATAN_COORDINATES  # Siliragung (BPS 3510011)
+    assert "121" in BANYUWANGI_KECAMATAN_COORDINATES  # Blimbingsari (BPS 3510121)
+    assert "171" in BANYUWANGI_KECAMATAN_COORDINATES  # Licin (BPS 3510171)
 
     # Uji pewarnaan status
     assert _get_status_color(85.0) == "#25835b"

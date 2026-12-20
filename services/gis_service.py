@@ -1,33 +1,37 @@
 from services.monitoring_service import get_kecamatan_rows
 
-# Titik koordinat sentroid 25 Kecamatan di Kabupaten Banyuwangi (Jawa Timur)
+# Titik koordinat pusat wilayah 25 Kecamatan di Kabupaten Banyuwangi (Kode BPS 3510)
 BANYUWANGI_KECAMATAN_COORDINATES = {
-    "010": {"name": "Pesanggaran", "lat": -8.5714, "lng": 114.0518},
-    "020": {"name": "Bangorejo", "lat": -8.4901, "lng": 114.1678},
-    "030": {"name": "Purwoharjo", "lat": -8.5029, "lng": 114.2259},
-    "040": {"name": "Tegaldlimo", "lat": -8.5441, "lng": 114.3415},
-    "050": {"name": "Muncar", "lat": -8.4385, "lng": 114.3328},
-    "060": {"name": "Cluring", "lat": -8.4357, "lng": 114.2274},
-    "070": {"name": "Gambiran", "lat": -8.4124, "lng": 114.1481},
-    "080": {"name": "Srono", "lat": -8.3975, "lng": 114.2762},
-    "090": {"name": "Genteng", "lat": -8.3654, "lng": 114.1539},
-    "100": {"name": "Glenmore", "lat": -8.3061, "lng": 114.0531},
-    "110": {"name": "Kalibaru", "lat": -8.2917, "lng": 113.9872},
-    "120": {"name": "Singojuruh", "lat": -8.3045, "lng": 114.2391},
-    "130": {"name": "Rogojampi", "lat": -8.3072, "lng": 114.2965},
-    "140": {"name": "Kabat", "lat": -8.2796, "lng": 114.3312},
-    "150": {"name": "Glagah", "lat": -8.2091, "lng": 114.3168},
-    "160": {"name": "Banyuwangi", "lat": -8.2192, "lng": 114.3692},
-    "170": {"name": "Giri", "lat": -8.1887, "lng": 114.3541},
-    "180": {"name": "Wongsorejo", "lat": -7.9543, "lng": 114.4021},
-    "190": {"name": "Songgon", "lat": -8.2435, "lng": 114.1863},
-    "200": {"name": "Sempu", "lat": -8.3371, "lng": 114.1648},
-    "210": {"name": "Kalipuro", "lat": -8.1367, "lng": 114.3857},
-    "220": {"name": "Siliragung", "lat": -8.5524, "lng": 114.1352},
-    "230": {"name": "Tegalsari", "lat": -8.4412, "lng": 114.1287},
-    "240": {"name": "Licin", "lat": -8.2185, "lng": 114.2571},
-    "250": {"name": "Blimbingsari", "lat": -8.3241, "lng": 114.3582},
+    "010": {"name": "Pesanggaran", "lat": -8.5703, "lng": 114.0997},
+    "011": {"name": "Siliragung", "lat": -8.5562, "lng": 114.1180},
+    "020": {"name": "Bangorejo", "lat": -8.5194, "lng": 114.1758},
+    "030": {"name": "Purwoharjo", "lat": -8.5025, "lng": 114.2214},
+    "040": {"name": "Tegaldlimo", "lat": -8.5133, "lng": 114.2823},
+    "050": {"name": "Muncar", "lat": -8.4395, "lng": 114.3240},
+    "060": {"name": "Cluring", "lat": -8.4315, "lng": 114.2162},
+    "070": {"name": "Gambiran", "lat": -8.4136, "lng": 114.1520},
+    "071": {"name": "Tegalsari", "lat": -8.4365, "lng": 114.1045},
+    "080": {"name": "Glenmore", "lat": -8.3292, "lng": 114.0410},
+    "090": {"name": "Kalibaru", "lat": -8.2850, "lng": 113.9806},
+    "100": {"name": "Genteng", "lat": -8.3625, "lng": 114.1485},
+    "110": {"name": "Srono", "lat": -8.3917, "lng": 114.2500},
+    "120": {"name": "Rogojampi", "lat": -8.3097, "lng": 114.2922},
+    "121": {"name": "Blimbingsari", "lat": -8.3106, "lng": 114.3400},
+    "130": {"name": "Kabat", "lat": -8.2680, "lng": 114.3315},
+    "140": {"name": "Singojuruh", "lat": -8.3139, "lng": 114.2278},
+    "150": {"name": "Sempu", "lat": -8.3155, "lng": 114.1325},
+    "160": {"name": "Songgon", "lat": -8.2250, "lng": 114.1780},
+    "170": {"name": "Glagah", "lat": -8.2180, "lng": 114.3110},
+    "171": {"name": "Licin", "lat": -8.1920, "lng": 114.2550},
+    "180": {"name": "Banyuwangi", "lat": -8.2186, "lng": 114.3669},
+    "190": {"name": "Giri", "lat": -8.1935, "lng": 114.3500},
+    "200": {"name": "Kalipuro", "lat": -8.1380, "lng": 114.3580},
+    "210": {"name": "Wongsorejo", "lat": -7.9550, "lng": 114.3850},
 }
+
+
+def _normalize_kec_name(name: str) -> str:
+    return " ".join((name or "").strip().lower().split())
 
 
 def _get_status_color(progress: float):
@@ -52,11 +56,28 @@ def get_gis_monitoring_data():
     medium_count = 0
     low_count = 0
 
-    # Petakan hasil baris monitoring kecamatan
-    db_by_code = {row["kec_code"]: row for row in kec_rows}
+    # Petakan hasil baris monitoring kecamatan berdasarkan nama resmi BPS dan fallback kode
+    code_by_name = {
+        _normalize_kec_name(coords["name"]): code
+        for code, coords in BANYUWANGI_KECAMATAN_COORDINATES.items()
+    }
+    matched_db: dict[str, dict] = {}
+    unmatched_rows = []
+    for row in kec_rows:
+        norm_name = _normalize_kec_name(row.get("kec_name", ""))
+        canonical_code = code_by_name.get(norm_name)
+        if canonical_code and canonical_code not in matched_db:
+            matched_db[canonical_code] = row
+        else:
+            unmatched_rows.append(row)
+
+    for row in unmatched_rows:
+        raw_code = str(row.get("kec_code", "")).strip()
+        if raw_code in BANYUWANGI_KECAMATAN_COORDINATES and raw_code not in matched_db:
+            matched_db[raw_code] = row
 
     for code, coords in BANYUWANGI_KECAMATAN_COORDINATES.items():
-        db_data = db_by_code.get(code)
+        db_data = matched_db.get(code)
         if db_data:
             target = db_data.get("total_target", 0)
             processed = db_data.get("processed_count", 0)
@@ -67,7 +88,8 @@ def get_gis_monitoring_data():
             pml_c = db_data.get("jumlah_pml", 0)
             pcl_c = db_data.get("jumlah_pcl", 0)
             progress = float(db_data.get("progress", 0.0))
-            name = db_data.get("kec_name", coords["name"])
+            actual_code = db_data.get("kec_code") or code
+            name = coords["name"] if _normalize_kec_name(db_data.get("kec_name", "")) == _normalize_kec_name(coords["name"]) else db_data.get("kec_name", coords["name"])
         else:
             target = 0
             processed = 0
@@ -78,6 +100,7 @@ def get_gis_monitoring_data():
             pml_c = 0
             pcl_c = 0
             progress = 0.0
+            actual_code = code
             name = coords["name"]
 
         total_target += target
@@ -94,7 +117,7 @@ def get_gis_monitoring_data():
             status_label = "Perlu Percepatan (<50%)"
 
         gis_features.append({
-            "kec_code": code,
+            "kec_code": actual_code,
             "kec_name": name,
             "lat": coords["lat"],
             "lng": coords["lng"],
@@ -127,7 +150,7 @@ def get_gis_monitoring_data():
             "high_progress_count": high_count,
             "medium_progress_count": medium_count,
             "low_progress_count": low_count,
-            "center": [-8.2192, 114.3692],
+            "center": [-8.2850, 114.2100],
             "zoom": 10,
         },
     }

@@ -145,7 +145,7 @@
           </div>
         </div>
         <div class="mt-2 text-muted small">
-          Progres penyelesaian $\ge 80\%$
+          Progres penyelesaian &ge; 80%
         </div>
       </div>
     </div>
@@ -331,6 +331,11 @@ document.addEventListener("DOMContentLoaded", function () {
       marker: circle,
     });
   });
+
+  if (markers.length > 0) {
+    const bounds = L.latLngBounds(markers.map(m => [m.feature.lat, m.feature.lng]));
+    map.fitBounds(bounds, { padding: [28, 28], maxZoom: 11 });
+  }
 
   // Tambahkan Legend di pojok kanan bawah
   const legend = L.control({ position: "bottomright" });
