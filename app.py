@@ -81,19 +81,26 @@ def create_app(config_class=Config):
 
             db.create_all()
             bootstrap_password = os.getenv("ADMIN_BOOTSTRAP_PASSWORD", "").strip()
-            if bootstrap_password and User.query.filter_by(role="admin").first() is None:
+            if bootstrap_password:
                 bootstrap_username = os.getenv("ADMIN_BOOTSTRAP_USERNAME", "admin").strip() or "admin"
                 bootstrap_email = os.getenv("ADMIN_BOOTSTRAP_EMAIL", "admin@se2026.bps.go.id").strip() or "admin@se2026.bps.go.id"
-                admin_user = User(
-                    nama_lengkap="Administrator SE2026",
-                    username=bootstrap_username,
-                    email=bootstrap_email,
-                    role="admin",
-                    is_active=True,
-                )
-                admin_user.set_password(bootstrap_password)
-                db.session.add(admin_user)
-                db.session.commit()
+                admin_user = User.query.filter_by(username=bootstrap_username).first()
+                if admin_user is None:
+                    admin_user = User(
+                        nama_lengkap="Administrator SE2026",
+                        username=bootstrap_username,
+                        email=bootstrap_email,
+                        role="admin",
+                        is_active=True,
+                    )
+                    admin_user.set_password(bootstrap_password)
+                    db.session.add(admin_user)
+                    db.session.commit()
+                elif not admin_user.check_password(bootstrap_password) or admin_user.role != "admin" or not admin_user.is_active:
+                    admin_user.role = "admin"
+                    admin_user.is_active = True
+                    admin_user.set_password(bootstrap_password)
+                    db.session.commit()
             _schema_initialized = True
         except Exception as exc:
             db.session.rollback()
